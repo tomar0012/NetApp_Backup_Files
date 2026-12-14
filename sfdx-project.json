@@ -5,7 +5,7 @@
       "default": true
     }
   ],
-  "name": "sf project 1",
+  "name": "test project",
   "namespace": "",
   "sfdcLoginUrl": "https://login.salesforce.com",
   "sourceApiVersion": "66.0"
