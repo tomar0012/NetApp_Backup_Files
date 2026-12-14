@@ -1,0 +1,35 @@
+{
+  "required" : [ "operation", "dealGroupId", "opportunities" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "dealGroupId" : {
+      "title" : "Deal Group Id",
+      "description" : "The confirmed Deal Group Id, e.g. DG-12345.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : true
+    },
+    "operation" : {
+      "title" : "Operation",
+      "description" : "Add or Remove.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : true
+    },
+    "opportunities" : {
+      "title" : "Opportunities",
+      "description" : "The opportunities the seller named, separated by semicolons, e.g. 'TCS; Amazon'.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : true
+    },
+    "replacementPrimary" : {
+      "title" : "Replacement Primary",
+      "description" : "Remove only: the opportunity the seller chose as the new primary driver.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

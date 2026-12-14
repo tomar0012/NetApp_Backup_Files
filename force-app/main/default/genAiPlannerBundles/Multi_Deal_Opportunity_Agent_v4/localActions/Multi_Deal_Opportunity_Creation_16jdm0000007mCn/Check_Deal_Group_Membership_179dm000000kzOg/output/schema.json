@@ -1,0 +1,86 @@
+{
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "eligibleCount" : {
+      "title" : "Eligible Count",
+      "description" : "How many of the requested opportunities can be changed.",
+      "lightning:type" : "lightning__integerType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "eligibleOpportunityIds" : {
+      "title" : "Eligible Opportunities",
+      "description" : "Opportunities that can be changed. Pass unchanged to the link or remove action after the seller confirms; never show it.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "eligibleOpportunityNames" : {
+      "title" : "Eligible Opportunity Names",
+      "description" : "Names of the opportunities that can be changed.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "needsReplacementPrimary" : {
+      "title" : "Needs Replacement Primary",
+      "description" : "True when the primary driver is being removed and the seller must choose a new primary driver.",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "notEligibleNames" : {
+      "title" : "Not Eligible Names",
+      "description" : "Names of the opportunities that cannot be changed.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "ready" : {
+      "title" : "Ready",
+      "description" : "True when every requested opportunity can be changed. Still ask the seller to confirm.",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "replacementOptions" : {
+      "title" : "Replacement Options",
+      "description" : "Opportunities that can become the new primary driver.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "replacementPrimaryId" : {
+      "title" : "Replacement Primary Id",
+      "description" : "The chosen replacement primary driver, to pass to the remove action; never show it.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "requestedCount" : {
+      "title" : "Requested Count",
+      "description" : "How many opportunities were requested.",
+      "lightning:type" : "lightning__integerType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "summary" : {
+      "title" : "Summary",
+      "description" : "The Deal Group and, for each requested opportunity, whether it can be changed and why not.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

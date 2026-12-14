@@ -1,0 +1,26 @@
+68.0 APEX_CODE,DEBUG;APEX_PROFILING,INFO;CALLOUT,INFO;DATA_ACCESS,NONE;DB,FINEST;NBA,NONE;SYSTEM,DEBUG;VALIDATION,INFO;VISUALFORCE,INFO;WAVE,INFO;WORKFLOW,FINER
+00:48:08.4 (4374852)|USER_INFO|[EXTERNAL]|0058c00000Djmiy|bhanu.sakepuram@netapp.com.spark.dev|(GMT-08:00) Pacific Standard Time (America/Los_Angeles)|GMT-08:00
+00:48:08.4 (4407602)|EXECUTION_STARTED
+00:48:08.4 (4417522)|CODE_UNIT_STARTED|[EXTERNAL]|VisualForce View State
+00:48:08.4 (9637353)|CODE_UNIT_FINISHED|VisualForce View State
+00:48:08.4 (9649483)|EXECUTION_FINISHED
+00:48:10.877 (2877395923)|USER_INFO|[EXTERNAL]|0058c00000Djmiy|bhanu.sakepuram@netapp.com.spark.dev|(GMT-08:00) Pacific Standard Time (America/Los_Angeles)|GMT-08:00
+00:48:10.877 (2879041539)|SYSTEM_MODE_ENTER|true
+00:48:13.72 (5072263130)|CUMULATIVE_LIMIT_USAGE
+00:48:13.72 (5072263130)|LIMIT_USAGE_FOR_NS|(default)|
+  Number of SOQL queries: 0 out of 100
+  Number of query rows: 0 out of 50000
+  Number of SOSL queries: 0 out of 20
+  Number of DML statements: 0 out of 150
+  Number of Publish Immediate DML: 0 out of 150
+  Number of DML rows: 0 out of 10000
+  Maximum CPU time: 0 out of 10000
+  Maximum heap size: 0 out of 10000000
+  Number of callouts: 0 out of 100
+  Number of Email Invocations: 0 out of 10
+  Number of future calls: 0 out of 50
+  Number of queueable jobs added to the queue: 0 out of 50
+  Number of Mobile Apex push calls: 0 out of 10
+
+00:48:13.72 (5072263130)|CUMULATIVE_LIMIT_USAGE_END
+

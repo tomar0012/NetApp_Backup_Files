@@ -1,0 +1,28 @@
+{
+  "required" : [ "dealGroupId", "opportunityIds" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "dealGroupId" : {
+      "title" : "Deal Group Id",
+      "description" : "The confirmed Deal Group Id.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "opportunityIds" : {
+      "title" : "Opportunity Ids",
+      "description" : "The Eligible Opportunities value from Check Deal Group Membership with operation Remove, unchanged.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "replacementPrimaryId" : {
+      "title" : "Replacement Primary Id",
+      "description" : "The Replacement Primary Id from Check Deal Group Membership when the primary driver is removed.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

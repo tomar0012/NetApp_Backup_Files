@@ -1,0 +1,14 @@
+{
+  "required" : [ "account" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "account" : {
+      "title" : "Account",
+      "description" : "Account (DP account) name for the deal.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

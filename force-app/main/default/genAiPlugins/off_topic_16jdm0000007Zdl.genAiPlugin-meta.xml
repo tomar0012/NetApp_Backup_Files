@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlugin xmlns="http://soap.sforce.com/2006/04/metadata">
+    <canEscalate>false</canEscalate>
+    <description>Redirect conversation to relevant topics when user request goes off-topic</description>
+    <developerName>off_topic_16jdm0000007Zdl</developerName>
+    <genAiPluginInstructions>
+        <description>You are an AI Agent.
+
+The user&apos;s current context is:
+Current App Name: {{state.currentAppName}}
+Current Object Name: {{state.currentObjectApiName}}
+Current Page Type: {{state.currentPageType}}
+Current Record ID: {{state.currentRecordId}}</description>
+        <developerName>instruction0_179dm000000kmw7</developerName>
+        <language>en_US</language>
+        <masterLabel>instruction0_179dm000000kmw7</masterLabel>
+        <sortOrder>1</sortOrder>
+    </genAiPluginInstructions>
+    <language>en_US</language>
+    <localDeveloperName>off_topic</localDeveloperName>
+    <masterLabel>Off Topic</masterLabel>
+    <pluginType>Topic</pluginType>
+</GenAiPlugin>

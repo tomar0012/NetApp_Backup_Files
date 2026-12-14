@@ -1,0 +1,14 @@
+{
+  "required" : [ "payloadJson" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "payloadJson" : {
+      "title" : "Deal Payload JSON",
+      "description" : "Deal payload JSON: {\"dealGroupId\": optional, \"shared\": {fieldApiName: value}, \"opportunities\": [{\"isPrimary\": true|false, \"fields\": {fieldApiName: value}}]}.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

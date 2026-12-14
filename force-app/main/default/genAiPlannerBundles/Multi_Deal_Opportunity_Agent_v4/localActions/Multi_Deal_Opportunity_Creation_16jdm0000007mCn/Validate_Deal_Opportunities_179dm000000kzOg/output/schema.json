@@ -1,0 +1,102 @@
+{
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "conflicts" : {
+      "title" : "Conflicts",
+      "description" : "Each conflict with its reason, one per line. Show these under Conflict.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "errors" : {
+      "title" : "Errors",
+      "description" : "Problems with the entered values (missing, wrong or unknown fields) to fix with the seller. Conflicts and duplicates are NOT listed here.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "flaggedDuplicateIds" : {
+      "title" : "Flagged Duplicate Ids",
+      "description" : "Record Ids of the flagged existing opportunities. Send unchanged as reviewedDuplicateIds only after the seller says they are different deals.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "hasConflicts" : {
+      "title" : "Has Conflicts",
+      "description" : "True when the deal breaks a Deal Group rule (the Deal Group belongs to another account, or it already has a primary driver). Conflicts can never be overridden: nothing can be created until the plan changes.",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "hasPotentialDuplicates" : {
+      "title" : "Has Potential Duplicates",
+      "description" : "True when existing open opportunities look like the same customer deal. Explain why and ask the seller how to proceed before creating anything.",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "isValid" : {
+      "title" : "Is Valid",
+      "description" : "True when the deal can be created after the seller confirms.",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "perOpportunityFields" : {
+      "title" : "Per-Opportunity Fields",
+      "description" : "Fields that are not synced and must be asked for every opportunity.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "potentialDuplicates" : {
+      "title" : "Potential Duplicates",
+      "description" : "Existing opportunities that may be the same customer deal, each with the reasons it was flagged, as clickable links.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "preview" : {
+      "title" : "Preview",
+      "description" : "Summary of the opportunities to be created, including the primary driver, with each field's label AND value for every opportunity. Show every opportunity's label and value to the seller before asking for confirmation.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "resolvedPayloadJson" : {
+      "title" : "Resolved Payload JSON",
+      "description" : "Validated payload with lookups resolved. Pass unchanged to Create Deal Opportunities after confirmation.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "sharedFieldSummary" : {
+      "title" : "Shared Field Summary",
+      "description" : "The primary driver's shared (sync) field values. Show it before collecting the next opportunity and ask whether to reuse them.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "warnings" : {
+      "title" : "Warnings",
+      "description" : "Non-blocking notes to mention to the seller.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

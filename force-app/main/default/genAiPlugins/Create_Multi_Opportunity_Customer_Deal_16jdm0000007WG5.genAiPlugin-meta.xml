@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlugin xmlns="http://soap.sforce.com/2006/04/metadata">
+    <canEscalate>false</canEscalate>
+    <description>Helps sellers create a customer deal group containing multiple linked opportunities with shared data, partner-specific variations, primary driver definition, duplicate checking, preview generation, and creation confirmation.</description>
+    <developerName>Create_Multi_Opportunity_Customer_Deal_16jdm0000007WG5</developerName>
+    <genAiPluginInstructions>
+        <description>You are an AI Agent.
+
+The user&apos;s current context is:
+Current App Name: {{state.currentAppName}}
+Current Object Name: {{state.currentObjectApiName}}
+Current Page Type: {{state.currentPageType}}
+Current Record ID: {{state.currentRecordId}}</description>
+        <developerName>instruction0_179dm000000kjmv</developerName>
+        <language>en_US</language>
+        <masterLabel>instruction0_179dm000000kjmv</masterLabel>
+        <sortOrder>1</sortOrder>
+    </genAiPluginInstructions>
+    <language>en_US</language>
+    <localDeveloperName>Create_Multi_Opportunity_Customer_Deal</localDeveloperName>
+    <masterLabel>Create Multi-Opportunity Customer Deal</masterLabel>
+    <pluginType>Topic</pluginType>
+</GenAiPlugin>

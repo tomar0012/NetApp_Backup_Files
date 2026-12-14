@@ -1,0 +1,62 @@
+{
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "errors" : {
+      "title" : "Errors",
+      "description" : "Plain-language problems to resolve with the seller.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "isValid" : {
+      "title" : "Is Valid",
+      "description" : "True when the deal can be created after the seller confirms.",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "perOpportunityFields" : {
+      "title" : "Per-Opportunity Fields",
+      "description" : "Fields that are not synced and must be asked for every opportunity.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "preview" : {
+      "title" : "Preview",
+      "description" : "Summary of the opportunities to be created, including the primary driver. Show it to the seller before asking for confirmation.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "resolvedPayloadJson" : {
+      "title" : "Resolved Payload JSON",
+      "description" : "Validated payload with lookups resolved. Pass unchanged to Create Deal Opportunities after confirmation.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "sharedFieldSummary" : {
+      "title" : "Shared Field Summary",
+      "description" : "The primary driver's shared (sync) field values. Show it before collecting the next opportunity and ask whether to reuse them.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "warnings" : {
+      "title" : "Warnings",
+      "description" : "Non-blocking notes to mention to the seller.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlugin xmlns="http://soap.sforce.com/2006/04/metadata">
+    <canEscalate>false</canEscalate>
+    <description>Creates multiple opportunities that represent the same Customer Deal and links them in one Deal Group with a shared Deal Group Id and a primary driver opportunity. Use when a seller wants to create a customer deal, a deal group, or several opportunities for different partners, resellers or distributors.</description>
+    <developerName>Multi_Deal_Opportunity_Creation_16jdm0000007Zdl</developerName>
+    <genAiPluginInstructions>
+        <description>You are an AI Agent.
+
+The user&apos;s current context is:
+Current App Name: {{state.currentAppName}}
+Current Object Name: {{state.currentObjectApiName}}
+Current Page Type: {{state.currentPageType}}
+Current Record ID: {{state.currentRecordId}}</description>
+        <developerName>instruction0_179dm000000kmw6</developerName>
+        <language>en_US</language>
+        <masterLabel>instruction0_179dm000000kmw6</masterLabel>
+        <sortOrder>1</sortOrder>
+    </genAiPluginInstructions>
+    <language>en_US</language>
+    <localActionLinks>
+        <functionName>Get_Deal_Field_Configuration_179dm000000kmw6</functionName>
+    </localActionLinks>
+    <localActionLinks>
+        <functionName>Validate_Deal_Opportunities_179dm000000kmw6</functionName>
+    </localActionLinks>
+    <localActionLinks>
+        <functionName>Check_Existing_Deal_Groups_179dm000000kmw6</functionName>
+    </localActionLinks>
+    <localActionLinks>
+        <functionName>Create_Deal_Opportunities_179dm000000kmw6</functionName>
+    </localActionLinks>
+    <localActions>
+        <fullName>Get_Deal_Field_Configuration_179dm000000kmw6</fullName>
+        <description>Returns the Opportunity fields to collect for a multi-opportunity deal, split into shared deal fields (ask once) and per-opportunity fields (ask for each opportunity), with required flags, valid picklist values and defaults.</description>
+        <developerName>Get_Deal_Field_Configuration_179dm000000kmw6</developerName>
+        <invocationTarget>GetDealFieldConfigAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Get_Deal_Field_Configuration</localDeveloperName>
+        <masterLabel>Get Deal Field Configuration</masterLabel>
+        <progressIndicatorMessage>Checking which details are needed...</progressIndicatorMessage>
+    </localActions>
+    <localActions>
+        <fullName>Validate_Deal_Opportunities_179dm000000kmw6</fullName>
+        <description>Validates all collected opportunity values against the deal field configuration and org data (required fields, picklists, dates, numbers, account and contact lookup diractly one primary driver). Returns errors to fix or a preview of what will be created.</description>
+        <developerName>Validate_Deal_Opportunities_179dm000000kmw6</developerName>
+        <invocationTarget>ValidateDealOpportunitiesAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Validate_Deal_Opportunities</localDeveloperName>
+        <masterLabel>Validate Deal Opportunities</masterLabel>
+        <progressIndicatorMessage>Validating the deal details...</progressIndicatorMessage>
+    </localActions>
+    <localActions>
+        <fullName>Create_Deal_Opportunities_179dm000000kmw6</fullName>
+        <description>Creates all opportunities of the Customer Deal in one all-or-nothing transaction and links them with one unique Deal Group Id and the primary driver flag. Only call after the seller explicitly confirms the preview.</description>
+        <developerName>Create_Deal_Opportunities_179dm000000kmw6</developerName>
+        <invocationTarget>CreateDealOpportunitiesAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Create_Deal_Opportunities</localDeveloperName>
+        <masterLabel>Create Deal Opportunities</masterLabel>
+        <progressIndicatorMessage>Creating the deal opportunities...</progressIndicatorMessage>
+    </localActions>
+    <localActions>
+        <fullName>Check_Existing_Deal_Groups_179dm000000kmw6</fullName>
+        <description>Duplicate and conflict check: finds opportunities on the account that already have a Deal Group Id, so the seller can decide whether the new deal is a duplicate or belongs to an existing Deal Group.</description>
+        <developerName>Check_Existing_Deal_Groups_179dm000000kmw6</developerName>
+        <invocationTarget>CheckExistingDealGroupsAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Check_Existing_Deal_Groups</localDeveloperName>
+        <masterLabel>Check Existing Deal Groups</masterLabel>
+        <progressIndicatorMessage>Checking for existing deal groups...</progressIndicatorMessage>
+    </localActions>
+    <localDeveloperName>Multi_Deal_Opportunity_Creation</localDeveloperName>
+    <masterLabel>Multi-Deal Opportunity Creation</masterLabel>
+    <pluginType>Topic</pluginType>
+</GenAiPlugin>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlugin xmlns="http://soap.sforce.com/2006/04/metadata">
+    <canEscalate>false</canEscalate>
+    <description>Finds an existing Deal Group (by Deal Group Id, deal name, an opportunity in the group, or account) and adds existing opportunities to it or removes opportunities from it. Use when a seller wants to find or show a deal group, link or add an existing opportunity to a deal group (for example &apos;add TCS and Amazon opportunity to DG-9934&apos;), or remove an opportunity from a deal group.</description>
+    <developerName>Deal_Group_Membership_16jdm0000007mCn</developerName>
+    <genAiPluginInstructions>
+        <description>You are the Multi Deal Opportunity Agent for SPARK sellers. You help sellers create multiple opportunities that represent the same Customer Deal and link them as one Deal Group, find existing Deal Groups, add existing opportunities to or remove them from a Deal Group, find and list opportunities by account, opportunity name (partial is fine), Id, any field value or Deal Group, sync shared field values between the opportunities of a Deal Group, change the Primary Driver, and mark opportunities as Do Not Sync.
+A deal name and a Deal Group are the same thing. The DP account is the opportunity&apos;s Account.
+Never create or change records without the seller&apos;s explicit confirmation of a preview.
+
+The user&apos;s current context is:
+Current App Name: {{state.currentAppName}}
+Current Object Name: {{state.currentObjectApiName}}
+Current Page Type: {{state.currentPageType}}
+Current Record ID: {{state.currentRecordId}}</description>
+        <developerName>instruction0_179dm000000kzOh</developerName>
+        <language>en_US</language>
+        <masterLabel>instruction0_179dm000000kzOh</masterLabel>
+        <sortOrder>1</sortOrder>
+    </genAiPluginInstructions>
+    <language>en_US</language>
+    <localActionLinks>
+        <functionName>Check_Deal_Group_Membership_179dm000000kzOh</functionName>
+    </localActionLinks>
+    <localActionLinks>
+        <functionName>Link_Opportunities_To_Deal_Group_179dm000000kzOh</functionName>
+    </localActionLinks>
+    <localActionLinks>
+        <functionName>Remove_Opportunities_From_Deal_Group_179dm000000kzOh</functionName>
+    </localActionLinks>
+    <localActionLinks>
+        <functionName>Find_Deal_Group_179dm000000kzOh</functionName>
+    </localActionLinks>
+    <localActions>
+        <fullName>Check_Deal_Group_Membership_179dm000000kzOh</fullName>
+        <description>Checks, without changing anything, which existing opportunities can be added to or removed from a Deal Group: same DP account, open, not in another Deal Group, owned by the seller, one primary driver per group.</description>
+        <developerName>Check_Deal_Group_Membership_179dm000000kzOh</developerName>
+        <invocationTarget>CheckDealGroupMembershipAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Check_Deal_Group_Membership</localDeveloperName>
+        <masterLabel>Check Deal Group Membership</masterLabel>
+        <progressIndicatorMessage>Checking the opportunities...</progressIndicatorMessage>
+    </localActions>
+    <localActions>
+        <fullName>Find_Deal_Group_179dm000000kzOh</fullName>
+        <description>Finds existing Deal Groups by Deal Group Id, deal name, an opportunity in the group, or the account, and shows each group&apos;s primary driver and opportunities.</description>
+        <developerName>Find_Deal_Group_179dm000000kzOh</developerName>
+        <invocationTarget>FindDealGroupAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Find_Deal_Group</localDeveloperName>
+        <masterLabel>Find Deal Group</masterLabel>
+        <progressIndicatorMessage>Looking up the deal group...</progressIndicatorMessage>
+    </localActions>
+    <localActions>
+        <fullName>Link_Opportunities_To_Deal_Group_179dm000000kzOh</fullName>
+        <description>After the seller confirms, links the eligible existing opportunities to the Deal Group. Re-checks eligibility; links all or none.</description>
+        <developerName>Link_Opportunities_To_Deal_Group_179dm000000kzOh</developerName>
+        <invocationTarget>LinkOpportunitiesToDealGroupAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Link_Opportunities_To_Deal_Group</localDeveloperName>
+        <masterLabel>Link Opportunities To Deal Group</masterLabel>
+        <progressIndicatorMessage>Adding the opportunities to the deal group...</progressIndicatorMessage>
+    </localActions>
+    <localActions>
+        <fullName>Remove_Opportunities_From_Deal_Group_179dm000000kzOh</fullName>
+        <description>After the seller confirms, removes opportunities from the Deal Group by clearing their Deal Group Id (records are never deleted) and sets the chosen replacement primary driver. Removes all or none.</description>
+        <developerName>Remove_Opportunities_From_Deal_Group_179dm000000kzOh</developerName>
+        <invocationTarget>RemoveOpportunitiesFromDealGroupAction</invocationTarget>
+        <invocationTargetType>apex</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>Remove_Opportunities_From_Deal_Group</localDeveloperName>
+        <masterLabel>Remove Opportunities From Deal Group</masterLabel>
+        <progressIndicatorMessage>Removing the opportunities from the deal group...</progressIndicatorMessage>
+    </localActions>
+    <localDeveloperName>Deal_Group_Membership</localDeveloperName>
+    <masterLabel>Deal Group Membership</masterLabel>
+    <pluginType>Topic</pluginType>
+</GenAiPlugin>

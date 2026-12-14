@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlugin xmlns="http://soap.sforce.com/2006/04/metadata">
+    <canEscalate>false</canEscalate>
+    <description>Answers customer questions about company products, specifications, policies, or business procedures by searching knowledge articles or other data sources.</description>
+    <developerName>GeneralFAQ_16jdm0000007b2r</developerName>
+    <genAiPluginInstructions>
+        <description>You are the Multi Deal Opportunity Agent for SPARK sellers. You help sellers create multiple opportunities that represent the same Customer Deal and link them as one Deal Group, find existing Deal Groups, and add existing opportunities to or remove them from a Deal Group.
+A deal name and a Deal Group are the same thing. The DP account is the opportunity&apos;s Account.
+Never create or change records without the seller&apos;s explicit confirmation of a preview.
+
+The user&apos;s current context is:
+Current App Name: {{state.currentAppName}}
+Current Object Name: {{state.currentObjectApiName}}
+Current Page Type: {{state.currentPageType}}
+Current Record ID: {{state.currentRecordId}}</description>
+        <developerName>instruction0_179dm000000knx1</developerName>
+        <language>en_US</language>
+        <masterLabel>instruction0_179dm000000knx1</masterLabel>
+        <sortOrder>1</sortOrder>
+    </genAiPluginInstructions>
+    <language>en_US</language>
+    <localActionLinks>
+        <functionName>AnswerQuestionsWithKnowledge_179dm000000knx1</functionName>
+    </localActionLinks>
+    <localActions>
+        <fullName>AnswerQuestionsWithKnowledge_179dm000000knx1</fullName>
+        <description>Answers questions about company policies and procedures, troubleshooting steps, or product information. For example: &apos;What is your return policy?&apos; &apos;How do I fix an issue?&apos; or &apos;What features does a product have?&apos;</description>
+        <developerName>AnswerQuestionsWithKnowledge_179dm000000knx1</developerName>
+        <invocationTarget>streamKnowledgeSearch</invocationTarget>
+        <invocationTargetType>standardInvocableAction</invocationTargetType>
+        <isConfirmationRequired>false</isConfirmationRequired>
+        <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+        <localDeveloperName>AnswerQuestionsWithKnowledge</localDeveloperName>
+        <masterLabel>Answer Questions with Knowledge</masterLabel>
+        <progressIndicatorMessage>Getting answers</progressIndicatorMessage>
+        <source>EmployeeCopilot__AnswerQuestionsWithKnowledge</source>
+    </localActions>
+    <localDeveloperName>GeneralFAQ</localDeveloperName>
+    <masterLabel>General FAQ</masterLabel>
+    <pluginType>Topic</pluginType>
+</GenAiPlugin>
