@@ -48,13 +48,13 @@ public with sharing class CheckDealGroupMembershipAction {
         @InvocableVariable(label='Replacement Primary Id' description='Record Id of the chosen replacement primary driver, to pass to the remove action.')
         public String replacementPrimaryId;
 
-        @InvocableVariable(label='Summary' description='The Deal Group and, for each requested opportunity, whether it can be changed and why not (including the conflicting Deal Group and its opportunities). Explain this to the seller.')
+        @InvocableVariable(label='Summary' description='The Deal Group (with its active status) and, for each requested opportunity, whether it can be changed and why not (including the conflicting Deal Group and its opportunities). Explain this to the seller.')
         public String summary;
     }
 
     @InvocableMethod(
         label='Check Deal Group Membership'
-        description='Before linking existing opportunities to a Deal Group or removing them, checks each one: same DP account, open (not Closed Won or Closed Lost), not in another Deal Group, owned by the seller, and only one primary driver per group. Changes nothing.'
+        description='Before linking existing opportunities to a Deal Group or removing them, checks that the Deal Group is active (no Closed Won opportunity; an inactive Deal Group is frozen for add and remove) and checks each opportunity: same DP account, open (not Closed Won or Closed Lost), not in another Deal Group, owned by the seller, and only one primary driver per group. Changes nothing.'
     )
     public static List<Response> check(List<Request> requests) {
         List<Response> responses = new List<Response>();

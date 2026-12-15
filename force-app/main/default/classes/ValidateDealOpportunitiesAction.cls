@@ -6,7 +6,7 @@ public with sharing class ValidateDealOpportunitiesAction {
         @InvocableVariable(
             required=true
             label='Deal Payload JSON'
-            description='JSON: {"dealGroupId": optional existing DG id, "existingPrimaryOpportunity": optional name of an existing open opportunity, not in any Deal Group, that becomes the primary driver of the new Deal Group (then no new opportunity is primary and dealGroupId is not sent), "reviewedDuplicateIds": optional, "opportunities": [{"isPrimary": true|false, "reuseSharedFields": true|false, "fields": {fieldApiName: value}}]}. The primary driver is listed first with all its values. reuseSharedFields copies the primary driver\'s shared (sync) values; any value in "fields" overrides it. reviewedDuplicateIds is the Flagged Duplicate Ids value from an earlier validation, sent only after the seller said those are different deals. Lookup values (account, contact) are the record names the seller gave, never Ids. Dates as YYYY-MM-DD.'
+            description='JSON: {"dealGroupId": optional existing DG id, "existingPrimaryOpportunity": optional name of an existing open opportunity, not in any Deal Group, that becomes the primary driver of the new Deal Group (then no new opportunity is primary and dealGroupId is not sent), "reviewedDuplicateIds": optional, "opportunities": [{"isPrimary": true|false, "reuseSharedFields": true|false, "fields": {fieldApiName: value}}]}. When dealGroupId is set, the primary flags are aligned to the group: its existing primary driver is kept and every new opportunity is non-primary, or, when the group has no primary driver, the first new opportunity becomes the primary driver. reuseSharedFields copies the first opportunity\'s shared (sync) values; any value in "fields" overrides it. reviewedDuplicateIds is the Flagged Duplicate Ids value from an earlier validation, sent only after the seller said those are different deals. Lookup values (account, contact) are the record names the seller gave (the account may also be given as its CMAT ID), never record Ids. Dates as YYYY-MM-DD.'
         )
         public String payloadJson;
     }
@@ -21,17 +21,20 @@ public with sharing class ValidateDealOpportunitiesAction {
         @InvocableVariable(label='Warnings' description='Non-blocking notes to mention to the seller.')
         public String warnings;
 
-        @InvocableVariable(label='Preview' description='Summary of the opportunities that will be created, with resolved values and the primary driver. Show this to the seller before asking for confirmation.')
+        @InvocableVariable(label='Preview' description='Summary of the opportunities that will be created, with resolved values, the Deal Group and the primary driver. Show this to the seller before asking for confirmation.')
         public String preview;
 
-        @InvocableVariable(label='Resolved Payload JSON' description='Validated payload with lookups resolved to record Ids. Pass this unchanged to Create Deal Opportunities after the seller confirms.')
+        @InvocableVariable(label='Resolved Payload JSON' description='Validated payload with lookups resolved to record Ids and the final primary flags. Pass this unchanged to Create Deal Opportunities after the seller confirms.')
         public String resolvedPayloadJson;
 
-        @InvocableVariable(label='Shared Field Summary' description='The primary driver\'s shared (sync) field values. Show this before collecting the next opportunity and ask whether to reuse them.')
+        @InvocableVariable(label='Shared Field Summary' description='The first opportunity\'s shared (sync) field values. Show this before collecting the next opportunity and ask whether to reuse them.')
         public String sharedFieldSummary;
 
         @InvocableVariable(label='Per-Opportunity Fields' description='Fields that are not synced and must be asked for every opportunity.')
         public String perOpportunityFields;
+
+        @InvocableVariable(label='Primary Assigned To New' description='True when the joined Deal Group has no primary driver, so the first new opportunity becomes its primary driver. Say this in the preview.')
+        public Boolean primaryAssignedToNew;
 
         @InvocableVariable(label='Has Potential Duplicates' description='True when existing open opportunities look like the same customer deal. Explain why and ask the seller how to proceed before creating anything.')
         public Boolean hasPotentialDuplicates;
@@ -39,7 +42,7 @@ public with sharing class ValidateDealOpportunitiesAction {
         @InvocableVariable(label='Potential Duplicates' description='Existing opportunities that may be the same customer deal, each with the reasons it was flagged (same DP account and close date within 60 days, plus the same primary contact or similar deal context) as clickable links.')
         public String potentialDuplicates;
 
-        @InvocableVariable(label='Has Conflicts' description='True when the deal breaks a Deal Group rule (closed opportunity in the group, different owner, different account, or a second primary driver). Conflicts can never be overridden: nothing can be created until the seller changes the plan.')
+        @InvocableVariable(label='Has Conflicts' description='True when the deal breaks a Deal Group rule: the Deal Group does not exist, is inactive (it has a Closed Won opportunity), has more than one primary driver, or belongs to a different account, or the existing primary driver cannot be used. Opportunities of other owners and Closed Lost opportunities in the group are NOT conflicts. Conflicts can never be overridden: nothing can be created until the seller changes the plan.')
         public Boolean hasConflicts;
 
         @InvocableVariable(label='Conflicts' description='Each conflict with the reason, one per line. Show these under "Conflict".')
@@ -51,7 +54,7 @@ public with sharing class ValidateDealOpportunitiesAction {
 
     @InvocableMethod(
         label='Validate Deal Opportunities'
-        description='Validates all collected opportunity values (required fields, picklist values, dates, numbers, account and contact lookups, a single primary driver) and returns errors or a creation preview plus the shared values available for reuse.'
+        description='Validates all collected opportunity values (required fields, picklist values, dates, numbers, account and contact lookups, the Deal Group and its primary driver) and returns errors, conflicts, duplicates or a creation preview plus the shared values available for reuse.'
     )
     public static List<Response> validate(List<Request> requests) {
         List<Response> responses = new List<Response>();
@@ -62,6 +65,7 @@ public with sharing class ValidateDealOpportunitiesAction {
             res.errors = DealOpportunityService.issuesToText(vr.fieldIssues());
             res.warnings = DealOpportunityService.issuesToText(vr.warnings);
             res.perOpportunityFields = vr.perOpportunityFieldLabels();
+            res.primaryAssignedToNew = vr.primaryAssignedToNew;
             res.hasConflicts = vr.hasConflicts();
             res.conflicts = DealOpportunityService.issuesToText(vr.conflictIssues());
             res.hasPotentialDuplicates = !vr.duplicates.isEmpty();

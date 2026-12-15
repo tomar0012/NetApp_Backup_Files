@@ -18,11 +18,20 @@
  * values given in its own "fields" still win. Fields not in sync are never copied.
  * reviewedDuplicateIds holds the Ids of potential duplicates the seller has reviewed; only those are
  * no longer flagged, so the review cannot be skipped without first seeing the matches.
- * Keys may be field API names or config labels. Lookup values may be record Ids or names.
+ * Keys may be field API names or config labels. Lookup values may be record Ids, names or (for the
+ * account) the CMAT ID.
  *
  * Deal rules: one primary driver per group and the same DP account (AccountId) for every opportunity
- * in the group. A group may already hold closed opportunities or opportunities of other owners. A new
- * group gets the highest existing DG-<number> plus one. New opportunities get the Standard record type.
+ * in the group. A group may hold Closed Lost opportunities or opportunities of other owners. A Deal Group
+ * is ACTIVE while none of its opportunities is Closed Won; an inactive Deal Group is frozen (nothing can
+ * be added to it or removed from it). A new group gets the highest existing DG-<number> plus one.
+ * New opportunities get the Standard record type.
+ *
+ * Joining an existing Deal Group (validation before the preview): when the group already has a primary
+ * driver it is kept and every new opportunity is non-primary; when the group has no primary driver the
+ * first new opportunity becomes its primary driver. The preview shows the result. Creation re-validates
+ * WITHOUT these adjustments, so it never saves something different from the confirmed preview: if the
+ * group changed in between, creation fails and nothing is saved.
  */
 public with sharing class DealOpportunityService {
     public static final String DEAL_GROUP_PREFIX = 'DG-';
@@ -120,6 +129,8 @@ public with sharing class DealOpportunityService {
         public String existingPrimaryReference; // an existing opportunity that becomes the primary driver of the new Deal Group
         public Opportunity existingPrimary;
         public String joiningGroupNote; // the joined Deal Group's account and primary driver, for the preview
+        public Boolean primaryAssignedToNew = false; // the joined Deal Group had no primary driver: the first new opportunity becomes it
+        transient Boolean autoAssignPrimary = true; // false during creation: never change the confirmed plan
         transient Id groupAccountId; // account of the joined Deal Group or of the existing primary driver
         transient DealGroupMembershipService.Candidate existingPrimaryCandidate;
         transient List<FieldConfig> configs = new List<FieldConfig>();
@@ -229,6 +240,13 @@ public with sharing class DealOpportunityService {
                     ? 'Deal Group: joining existing ' + dealGroupId + (String.isNotBlank(joiningGroupNote) ? ' (' + joiningGroupNote + ')' : '')
                     : 'Deal Group: NEW (the next Deal Group Id, the highest existing number plus one, is assigned on creation)'
             );
+            if (String.isNotBlank(dealGroupId) && !opportunities.isEmpty()) {
+                lines.add('All ' + opportunities.size() + ' new ' + (opportunities.size() == 1 ? 'opportunity' : 'opportunities') +
+                    ' will get Deal Group Id ' + dealGroupId + '.');
+            }
+            if (primaryAssignedToNew) {
+                lines.add('Deal Group ' + dealGroupId + ' has no primary driver yet, so Opportunity 1 becomes its PRIMARY DRIVER.');
+            }
             if (existingPrimary != null) {
                 lines.add(
                     'Existing opportunity ' + recordLink(existingPrimary.Id, existingPrimary.Name) +
@@ -272,6 +290,7 @@ public with sharing class DealOpportunityService {
         public Account account;
         public List<Account> accountCandidates = new List<Account>();
         public Map<String, List<Opportunity>> oppsByDealGroup = new Map<String, List<Opportunity>>();
+        public Set<String> inactiveDealGroupIds = new Set<String>(); // upper case; groups with a Closed Won opportunity
     }
 
     // ---------------------------------------------------------------- config
@@ -352,8 +371,19 @@ public with sharing class DealOpportunityService {
 
     // ---------------------------------------------------------------- validate
 
+    /** Validation before the preview: primary flags are adjusted to the joined Deal Group's state. */
     public static ValidationResult validate(String payloadJson) {
+        return validate(payloadJson, true);
+    }
+
+    /**
+     * autoAssignPrimary = true (preview): when joining a Deal Group the existing primary driver is kept and new
+     * opportunities become non-primary, or the first new opportunity becomes primary when the group has none.
+     * autoAssignPrimary = false (creation): the confirmed payload is checked as it is and never changed.
+     */
+    public static ValidationResult validate(String payloadJson, Boolean autoAssignPrimary) {
         ValidationResult result = new ValidationResult();
+        result.autoAssignPrimary = autoAssignPrimary != false;
         Map<String, Object> payload;
         try {
             payload = (Map<String, Object>) JSON.deserializeUntyped(payloadJson);
@@ -372,11 +402,16 @@ public with sharing class DealOpportunityService {
         }
 
         result.dealGroupId = asString(payload.get('dealGroupId'));
+        if (result.dealGroupId != null) {
+            // "dG-0034" and "DG-0034" are the same Deal Group; leading zeros are kept.
+            result.dealGroupId = result.dealGroupId.deleteWhitespace().toUpperCase();
+        }
         result.existingPrimaryReference = asString(payload.get('existingPrimaryOpportunity'));
-        if (result.dealGroupId != null && DEAL_GROUP_FORMAT.matcher(result.dealGroupId.toUpperCase()).matches()) {
+        if (result.dealGroupId != null && DEAL_GROUP_FORMAT.matcher(result.dealGroupId).matches()) {
             // A new opportunity for an existing Deal Group belongs to the group's account unless the seller says otherwise.
-            String dg = result.dealGroupId.toUpperCase();
-            result.groupAccountId = groupStates(new Set<String>{ dg }).get(dg).accountId;
+            String dg = result.dealGroupId;
+            GroupState gs = groupStates(new Set<String>{ dg }).get(dg);
+            result.groupAccountId = gs == null ? null : gs.accountId;
         }
         if (result.existingPrimaryReference != null) {
             result.existingPrimaryCandidate = DealGroupMembershipService.resolveVisible(result.existingPrimaryReference, null);
@@ -766,7 +801,8 @@ public with sharing class DealOpportunityService {
                             i + 1,
                             fc.label,
                             'LOOKUP_NOT_FOUND',
-                            'No ' + idx.objectLabel + ' found for "' + value + '" that you have access to.',
+                            'No ' + idx.objectLabel + ' found for "' + value + '" that you have access to' +
+                                (idx.objectName == 'Account' ? ' (searched by name and CMAT ID)' : '') + '.',
                             idx.describeRecords(idx.similar(value))
                         )
                     );
@@ -783,7 +819,7 @@ public with sharing class DealOpportunityService {
         return refs.isEmpty() ? '' : refs[0].getDescribe().getName();
     }
 
-    /** Resolves record Ids and names for one lookup object with a single user-mode query. */
+    /** Resolves record Ids, names and (for accounts) CMAT IDs for one lookup object with a single user-mode query. */
     private class LookupIndex {
         Boolean invalidObject = false;
         String objectName;
@@ -792,6 +828,7 @@ public with sharing class DealOpportunityService {
         Boolean hasAccount = false;
         Map<Id, SObject> byId = new Map<Id, SObject>();
         Map<String, List<SObject>> byName = new Map<String, List<SObject>>();
+        Map<String, SObject> byCmat = new Map<String, SObject>(); // Account only: CMAT_ID__c in lower case
         Integer similarSearches = 0;
 
         LookupIndex(String objectName, Set<String> values) {
@@ -818,13 +855,17 @@ public with sharing class DealOpportunityService {
             }
             String query =
                 'SELECT ' + selectFields() + ' FROM ' + d.getName() +
-                ' WHERE Id IN :ids OR Name IN :names LIMIT 2000';
+                ' WHERE Id IN :ids OR Name IN :names' +
+                (objectName == 'Account' ? ' OR CMAT_ID__c IN :names' : '') + ' LIMIT 2000';
             for (SObject rec : Database.queryWithBinds(
                 query,
                 new Map<String, Object>{ 'ids' => ids, 'names' => names },
                 AccessLevel.USER_MODE
             )) {
                 byId.put(rec.Id, rec);
+                if (objectName == 'Account' && rec.get('CMAT_ID__c') != null) {
+                    byCmat.put(((String) rec.get('CMAT_ID__c')).toLowerCase(), rec);
+                }
                 String key = ((String) rec.get('Name')).toLowerCase();
                 if (!byName.containsKey(key)) {
                     byName.put(key, new List<SObject>());
@@ -834,13 +875,21 @@ public with sharing class DealOpportunityService {
         }
 
         String selectFields() {
-            return hasAccount ? 'Id, Name, AccountId, Account.Name' : 'Id, Name';
+            String base = hasAccount ? 'Id, Name, AccountId, Account.Name' : 'Id, Name';
+            return objectName == 'Account' ? base + ', CMAT_ID__c' : base;
         }
 
         List<SObject> find(String value) {
             Id asId = toId(value, sType);
             if (asId != null) {
                 return byId.containsKey(asId) ? new List<SObject>{ byId.get(asId) } : new List<SObject>();
+            }
+            if (objectName == 'Account') {
+                // The CMAT ID is unique, so an exact CMAT match is the account.
+                SObject byCmatId = byCmat.get(cleanName(value).toLowerCase());
+                if (byCmatId != null) {
+                    return new List<SObject>{ byCmatId };
+                }
             }
             List<SObject> found = byName.get(value.toLowerCase()) ?? byName.get(cleanName(value).toLowerCase());
             return found == null ? new List<SObject>() : found;
@@ -932,6 +981,9 @@ public with sharing class DealOpportunityService {
                 String text = (String) rec.get('Name');
                 if (hasAccount && rec.getSObject('Account') != null) {
                     text += ' - ' + rec.getSObject('Account').get('Name');
+                }
+                if (objectName == 'Account' && rec.get('CMAT_ID__c') != null) {
+                    text += ' (CMAT ID: ' + rec.get('CMAT_ID__c') + ')';
                 }
                 out.add(text);
             }
@@ -1094,12 +1146,8 @@ public with sharing class DealOpportunityService {
     }
 
     private static void checkDealRules(ValidationResult result) {
-        Integer primaryCount = result.existingPrimaryReference != null ? 1 : 0;
         Map<String, Integer> nameCounts = new Map<String, Integer>();
         for (ResolvedOpportunity ro : result.opportunities) {
-            if (ro.isPrimary) {
-                primaryCount++;
-            }
             String name = (String) ro.values.get('Name');
             if (name != null) {
                 String key = name.toLowerCase();
@@ -1146,36 +1194,70 @@ public with sharing class DealOpportunityService {
         }
 
         Integer existingPrimaries = 0;
-        if (String.isNotBlank(result.dealGroupId)) {
-            result.dealGroupId = result.dealGroupId.trim().toUpperCase();
+        Boolean joiningGroup = String.isNotBlank(result.dealGroupId);
+        if (joiningGroup) {
+            result.dealGroupId = result.dealGroupId.deleteWhitespace().toUpperCase();
             if (!DEAL_GROUP_FORMAT.matcher(result.dealGroupId).matches()) {
                 result.errors.add(
-                    newIssue(null, 'Deal Group Id', 'INVALID_DEAL_GROUP_ID', result.dealGroupId + ' is not a valid Deal Group Id (expected DG-XXXXX).', null)
+                    newConflict(
+                        'Deal Group Id',
+                        'INVALID_DEAL_GROUP_ID',
+                        result.dealGroupId + ' is not a valid Deal Group Id (expected DG-XXXXX). Give another Deal Group, create a new separate one, or stop.'
+                    )
                 );
                 return;
             }
             List<Opportunity> members = new SystemQueries().dealGroupMembers(new Set<String>{ result.dealGroupId });
             if (members.isEmpty()) {
+                // A missing Deal Group is a plan problem, not a field value to fix: it is reported as a conflict.
                 result.errors.add(
-                    newIssue(null, 'Deal Group Id', 'DEAL_GROUP_NOT_FOUND', 'Deal Group ' + result.dealGroupId + ' does not exist.', null)
+                    newConflict(
+                        'Deal Group Id',
+                        'DEAL_GROUP_NOT_FOUND',
+                        'Deal Group ' + result.dealGroupId + ' does not exist. Give another Deal Group, create a new separate one, or stop.'
+                    )
                 );
                 return;
             }
-            // A group may hold closed opportunities and opportunities of other owners: the new ones are open and owned by the seller.
+            // A group may hold Closed Lost opportunities and opportunities of other owners. It is frozen once any member is Closed Won.
             GroupState state = new GroupState(result.dealGroupId, members);
+            state.hasClosedWon = new SystemQueries().groupsWithClosedWon(new Set<String>{ result.dealGroupId })
+                .contains(result.dealGroupId);
             existingPrimaries = state.primaryCount;
+            if (!state.isActive()) {
+                result.errors.add(
+                    newConflict(
+                        'Deal Group Id',
+                        'DEAL_GROUP_INACTIVE',
+                        'Deal Group ' + result.dealGroupId + ' is not active because it has a Closed Won opportunity, ' +
+                            'so no opportunity can be added to it. Choose another Deal Group or create a new separate one.'
+                    )
+                );
+            }
+            if (existingPrimaries > 1) {
+                result.errors.add(
+                    newConflict(
+                        'Primary Driver',
+                        'GROUP_HAS_MULTIPLE_PRIMARY',
+                        'Deal Group ' + result.dealGroupId + ' already has ' + existingPrimaries +
+                            ' primary drivers. It must be fixed before new opportunities can be added to it.'
+                    )
+                );
+            }
             DealGroupMembershipService.DealGroup visible = DealGroupMembershipService.loadGroups(new Set<String>{ result.dealGroupId })
                 .get(result.dealGroupId);
-            if (visible != null) {
-                List<String> note = new List<String>();
-                if (String.isNotBlank(visible.accountName())) {
-                    note.add('DP Account: ' + visible.accountName());
-                }
-                if (visible.primary != null) {
-                    note.add('Primary Driver: ' + visible.primary.Name);
-                }
-                result.joiningGroupNote = String.join(note, ' | ');
+            List<String> note = new List<String>();
+            if (visible != null && String.isNotBlank(visible.accountName())) {
+                note.add('DP Account: ' + visible.accountName());
             }
+            if (visible != null && visible.primary != null) {
+                note.add('Primary Driver: ' + visible.primary.Name + ' (kept)');
+            } else if (existingPrimaries > 0) {
+                note.add('Primary Driver: not visible to you (kept)');
+            } else {
+                note.add('Primary Driver: none yet');
+            }
+            result.joiningGroupNote = String.join(note, ' | ');
             if (state.accountId != null && dealAccountId != null && state.accountId != dealAccountId) {
                 result.errors.add(
                     newConflict(
@@ -1186,8 +1268,33 @@ public with sharing class DealOpportunityService {
                     )
                 );
             }
+
+            // Before the preview, align the new opportunities with the group's primary driver:
+            // keep an existing primary driver, or make the first new opportunity the primary driver when there is none.
+            if (result.autoAssignPrimary && !result.opportunities.isEmpty()) {
+                if (existingPrimaries > 0) {
+                    for (ResolvedOpportunity ro : result.opportunities) {
+                        ro.isPrimary = false;
+                    }
+                    result.sharedSourceIndex = 0;
+                } else {
+                    for (Integer i = 0; i < result.opportunities.size(); i++) {
+                        result.opportunities[i].isPrimary = i == 0;
+                    }
+                    result.sharedSourceIndex = 0;
+                    result.primaryAssignedToNew = true;
+                }
+            } else if (existingPrimaries == 0 && !result.opportunities.isEmpty() && result.opportunities[0].isPrimary) {
+                result.primaryAssignedToNew = true;
+            }
         }
 
+        Integer primaryCount = result.existingPrimaryReference != null ? 1 : 0;
+        for (ResolvedOpportunity ro : result.opportunities) {
+            if (ro.isPrimary) {
+                primaryCount++;
+            }
+        }
         Integer totalPrimaries = existingPrimaries + primaryCount;
         if (totalPrimaries == 0) {
             result.errors.add(
@@ -1195,13 +1302,14 @@ public with sharing class DealOpportunityService {
                     null,
                     'Primary Driver',
                     'PRIMARY_REQUIRED',
-                    'No opportunity is marked as the primary driver. Ask the seller which opportunity is the primary.',
+                    'No opportunity is marked as the primary driver. The first new opportunity should be the primary driver.',
                     null
                 )
             );
-        } else if (totalPrimaries > 1) {
+        } else if (totalPrimaries > 1 && existingPrimaries <= 1) {
             String why = existingPrimaries > 0
-                ? 'Deal Group ' + result.dealGroupId + ' already has a primary driver, so a new opportunity cannot also be a primary driver.'
+                ? 'Deal Group ' + result.dealGroupId + ' already has a primary driver, so a new opportunity cannot also be a primary driver. ' +
+                    'The deal details changed since the preview: validate again and show a new preview.'
                 : 'Only one opportunity can be the primary driver, but ' + primaryCount + ' are marked.';
             result.errors.add(
                 existingPrimaries > 0
@@ -1210,12 +1318,13 @@ public with sharing class DealOpportunityService {
             );
         }
     }
-    
+
     // ---------------------------------------------------------------- create
 
     public static CreateResult createDeal(String payloadJson) {
         CreateResult cr = new CreateResult();
-        cr.validation = validate(payloadJson);
+        // Re-validate the confirmed payload exactly as it is: primary flags are never changed at this point.
+        cr.validation = validate(payloadJson, false);
         if (!cr.validation.isValid) {
             cr.errorMessage = 'Validation failed. Nothing was created.';
             return cr;
@@ -1336,34 +1445,52 @@ public with sharing class DealOpportunityService {
 
     // ---------------------------------------------------------------- existing deal groups
 
+    /**
+     * Finds the account the seller means and its Deal Group opportunities (open and closed ones the seller can see,
+     * so the activity status of each group is visible). The value may be an Account Id, the CMAT ID (any account
+     * level) or a name (Site accounts only, as before).
+     */
     public static ExistingDealGroupResult findExistingDealGroups(String accountIdOrName) {
         ExistingDealGroupResult result = new ExistingDealGroupResult();
         String value = accountIdOrName == null ? '' : accountIdOrName.trim();
         Id accountId = toId(value, Account.SObjectType);
         List<Account> accounts;
         if (accountId != null) {
-            accounts = [SELECT Id, Name, BillingCity, BillingCountry, Type, Owner.Name FROM Account WHERE Id = :accountId AND Account_Level__c='Site' WITH USER_MODE];
+            accounts = [SELECT Id, Name, CMAT_ID__c, BillingCity, BillingCountry, Type, Owner.Name FROM Account WHERE Id = :accountId AND Account_Level__c='Site' WITH USER_MODE];
         } else {
-            // Partial, case-insensitive match: '%name%'. An exact name match wins when the partial match is ambiguous.
             String cleaned = cleanName(value);
-            String pattern = '%' + cleaned.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
-            accounts = [
-                SELECT Id, Name, BillingCity, BillingCountry, Type, Owner.Name
-                FROM Account
-                WHERE Name LIKE :pattern AND Account_Level__c='Site'
-                WITH USER_MODE
-                ORDER BY Name
-                LIMIT 10
-            ];
-            if (accounts.size() > 1) {
-                List<Account> exact = new List<Account>();
-                for (Account a : accounts) {
-                    if (a.Name.equalsIgnoreCase(value) || a.Name.equalsIgnoreCase(cleaned)) {
-                        exact.add(a);
+            accounts = new List<Account>();
+            // 1) CMAT ID: exact, case-insensitive, unique, and it matches accounts of any level.
+            if (String.isNotBlank(cleaned)) {
+                accounts = [
+                    SELECT Id, Name, CMAT_ID__c, BillingCity, BillingCountry, Type, Owner.Name
+                    FROM Account
+                    WHERE CMAT_ID__c = :cleaned
+                    WITH USER_MODE
+                    LIMIT 2
+                ];
+            }
+            // 2) Otherwise a partial, case-insensitive name match on Site accounts. An exact name match wins when the partial match is ambiguous.
+            if (accounts.isEmpty()) {
+                String pattern = '%' + cleaned.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
+                accounts = [
+                    SELECT Id, Name, CMAT_ID__c, BillingCity, BillingCountry, Type, Owner.Name
+                    FROM Account
+                    WHERE Name LIKE :pattern AND Account_Level__c='Site'
+                    WITH USER_MODE
+                    ORDER BY Name
+                    LIMIT 10
+                ];
+                if (accounts.size() > 1) {
+                    List<Account> exact = new List<Account>();
+                    for (Account a : accounts) {
+                        if (a.Name.equalsIgnoreCase(value) || a.Name.equalsIgnoreCase(cleaned)) {
+                            exact.add(a);
+                        }
                     }
-                }
-                if (exact.size() == 1) {
-                    accounts = exact;
+                    if (exact.size() == 1) {
+                        accounts = exact;
+                    }
                 }
             }
         }
@@ -1376,23 +1503,31 @@ public with sharing class DealOpportunityService {
         List<Opportunity> groupedOpps = [
             SELECT Id, Name, StageName, CloseDate, Amount, IsClosed, IsWon, Deal_Group_Id__c, Is_Primary_Driver__c, OwnerId, Owner.Name
             FROM Opportunity
-            WHERE AccountId = :matchedAccountId AND Isclosed=false AND Deal_Group_Id__c != NULL
+            WHERE AccountId = :matchedAccountId AND Deal_Group_Id__c != NULL
             WITH USER_MODE
-            ORDER BY Deal_Group_Id__c, Is_Primary_Driver__c DESC, Name
+            ORDER BY Deal_Group_Id__c, IsClosed, Is_Primary_Driver__c DESC, Name
             LIMIT 200
         ];
         for (Opportunity opp : groupedOpps) {
-            if (!result.oppsByDealGroup.containsKey(opp.Deal_Group_Id__c)) {
-                result.oppsByDealGroup.put(opp.Deal_Group_Id__c, new List<Opportunity>());
+            String key = opp.Deal_Group_Id__c.toUpperCase();
+            if (!result.oppsByDealGroup.containsKey(key)) {
+                result.oppsByDealGroup.put(key, new List<Opportunity>());
             }
-            result.oppsByDealGroup.get(opp.Deal_Group_Id__c).add(opp);
+            result.oppsByDealGroup.get(key).add(opp);
+        }
+        if (!result.oppsByDealGroup.isEmpty()) {
+            for (GroupState gs : groupStates(result.oppsByDealGroup.keySet()).values()) {
+                if (!gs.isActive()) {
+                    result.inactiveDealGroupIds.add(gs.dealGroupId);
+                }
+            }
         }
         return result;
     }
 
     /**
-     * One line per account that tells same or similar names apart: location, type, owner, open opportunities and
-     * Deal Groups, with the account as a record link.
+     * One line per account that tells same or similar names apart: location, type, CMAT ID, owner, open opportunities
+     * and Deal Groups, with the account as a record link.
      */
     public static List<String> describeAccounts(List<Account> accounts) {
         Set<Id> ids = new Map<Id, Account>(accounts).keySet();
@@ -1428,6 +1563,9 @@ public with sharing class DealOpportunityService {
             if (String.isNotBlank(a.Type)) {
                 parts.add('Type: ' + a.Type);
             }
+            if (String.isNotBlank(a.CMAT_ID__c)) {
+                parts.add('CMAT ID: ' + a.CMAT_ID__c);
+            }
             if (a.Owner?.Name != null) {
                 parts.add('Account Owner: ' + a.Owner.Name);
             }
@@ -1453,6 +1591,7 @@ public with sharing class DealOpportunityService {
         public Id primaryId;
         public Id accountId;
         public Set<Id> memberIds = new Set<Id>();
+        public Boolean hasClosedWon = false; // filled by groupStates / checkDealRules, read org-wide
 
         public GroupState(String dealGroupId, List<Opportunity> members) {
             this.dealGroupId = dealGroupId;
@@ -1476,6 +1615,15 @@ public with sharing class DealOpportunityService {
         public Boolean exists() {
             return memberCount > 0;
         }
+
+        /** A Deal Group is active while none of its opportunities is Closed Won. */
+        public Boolean isActive() {
+            return !hasClosedWon;
+        }
+
+        public Boolean hasPrimaryDriver() {
+            return primaryCount > 0;
+        }
     }
 
     /** Group state for each Deal Group Id, read org-wide. */
@@ -1490,9 +1638,12 @@ public with sharing class DealOpportunityService {
                 byGroup.get(key).add(m);
             }
         }
+        Set<String> closedWonGroups = new SystemQueries().groupsWithClosedWon(byGroup.keySet());
         Map<String, GroupState> states = new Map<String, GroupState>();
         for (String dg : byGroup.keySet()) {
-            states.put(dg, new GroupState(dg, byGroup.get(dg)));
+            GroupState gs = new GroupState(dg, byGroup.get(dg));
+            gs.hasClosedWon = closedWonGroups.contains(dg);
+            states.put(dg, gs);
         }
         return states;
     }
@@ -1709,6 +1860,23 @@ public with sharing class DealOpportunityService {
                 }
             }
             return 0;
+        }
+
+        /** Deal Groups (upper case) that contain at least one Closed Won opportunity, read org-wide. */
+        Set<String> groupsWithClosedWon(Set<String> dealGroupIds) {
+            Set<String> result = new Set<String>();
+            if (dealGroupIds.isEmpty()) {
+                return result;
+            }
+            for (AggregateResult ar : [
+                SELECT Deal_Group_Id__c dg
+                FROM Opportunity
+                WHERE Deal_Group_Id__c IN :dealGroupIds AND IsWon = TRUE
+                GROUP BY Deal_Group_Id__c
+            ]) {
+                result.add(((String) ar.get('dg')).toUpperCase());
+            }
+            return result;
         }
 
         List<Opportunity> dealGroupMembers(Set<String> dealGroupIds) {

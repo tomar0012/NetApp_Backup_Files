@@ -20,7 +20,7 @@ public with sharing class LinkOpportunitiesToDealGroupAction {
 
     @InvocableMethod(
         label='Link Opportunities To Deal Group'
-        description='After the seller confirms, sets the Deal Group Id on the eligible existing opportunities. Re-checks eligibility first; links all or none. Call only after Check Deal Group Membership and seller confirmation.'
+        description='After the seller confirms, sets the Deal Group Id on the eligible existing opportunities. Re-checks eligibility first, including that the Deal Group is active (no Closed Won opportunity); links all or none. Call only after Check Deal Group Membership and seller confirmation.'
     )
     public static List<Response> link(List<Request> requests) {
         List<Response> responses = new List<Response>();

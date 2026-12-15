@@ -1,0 +1,86 @@
+{
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "accountName" : {
+      "title" : "Account Name",
+      "description" : "Exact Id lookup only: the Deal Group's DP account name. It is the default account for new opportunities. May be empty; never invent it.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "dealGroupIds" : {
+      "title" : "Deal Group Ids",
+      "description" : "Comma-separated Deal Group Ids found.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "found" : {
+      "title" : "Found",
+      "description" : "True when at least one Deal Group was found.",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "groupCount" : {
+      "title" : "Group Count",
+      "description" : "Number of Deal Groups found.",
+      "lightning:type" : "lightning__integerType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "hasPrimaryDriver" : {
+      "title" : "Has Primary Driver",
+      "description" : "Exact Id lookup only: true when the Deal Group already has its primary driver (kept; every new opportunity is non-primary). False when it has none (the first new opportunity becomes the primary driver).",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "inactiveDealGroupIds" : {
+      "title" : "Inactive Deal Group Ids",
+      "description" : "Found Deal Groups that are inactive (they have a Closed Won opportunity).",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "isActive" : {
+      "title" : "Is Active",
+      "description" : "True only when at least one Deal Group was found and every one found is active (none has a Closed Won opportunity).",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "primaryDriverCount" : {
+      "title" : "Primary Driver Count",
+      "description" : "Exact Id lookup only: the number of primary drivers in the Deal Group, counted org-wide. More than one is a conflict.",
+      "lightning:type" : "lightning__integerType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "summary" : {
+      "title" : "Summary",
+      "description" : "The Deal Group, its status, primary driver and opportunities, or why none was found or why it cannot be used.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "usableDealGroupId" : {
+      "title" : "Usable Deal Group Id",
+      "description" : "Set only when the exact Deal Group exists, is active and has at most one primary driver. Empty otherwise.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

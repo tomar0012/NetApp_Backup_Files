@@ -1,0 +1,30 @@
+{
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "defaultValues" : {
+      "title" : "Default Values",
+      "description" : "Fields that have a default value, one per line as '- Label: value'. Show these defaults to the seller, who can use them or give new values.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "fieldConfigJson" : {
+      "title" : "Field Config JSON",
+      "description" : "Machine-readable field configuration.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "fieldGuide" : {
+      "title" : "Field Guide",
+      "description" : "Plain-language list of shared and per-opportunity fields with required flags, valid values and defaults.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

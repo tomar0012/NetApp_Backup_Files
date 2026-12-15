@@ -1,0 +1,23 @@
+How "create a new opportunity and add it to deal group dG-0034" works now
+The router sends the request to Creation.
+The agent looks up DG-0034 before asking for any details.
+What happens next depends on the group:
+Doesn't exist, inactive (has a Closed Won opportunity), or has more than one primary driver: the agent explains why and asks whether to use another group, create a new one, or stop.
+Valid: the Id is saved for the whole flow. The account defaults to the group's account, and the 1/2/3 group menu never appears.
+Primary driver:
+The group already has one: it stays primary, and every new opportunity is added as non-primary.
+The group has none: the first new opportunity becomes the primary driver, and the preview says so.
+If you add more opportunities, they all get the same DG-0034.
+Records are only created after you confirm the preview. Creation then runs the same checks again on exactly what you confirmed and never changes it. If the group changed in the meantime, nothing is created.
+When the flow finishes or you stop, the saved group is cleared. It's also cleared if you start a clearly new creation request.
+Other decisions I made
+A Deal Group that doesn't exist now counts as a conflict instead of a field error, so the agent offers another group, a new group, or stop.
+The script has a new Finish_Deal_Flow step that resets DealFlowActive. After a deal is done, the router can send you to Membership again.
+Please test in the sandbox
+Create into an active group that has a primary driver. Then repeat with an active group that has no primary driver.
+Try an inactive group and an Id that doesn't exist.
+Try mixed-case input like dG-0034.
+Add two opportunities in one flow.
+Use a CMAT ID as the account.
+After a deal is created, ask to remove an opportunity from a group and check it routes to Membership.
+Existing tests that join groups by setting isPrimary: true, or that expect DEAL_GROUP_NOT_FOUND as a field error, will need updating.

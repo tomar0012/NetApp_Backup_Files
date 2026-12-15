@@ -1,0 +1,14 @@
+{
+  "required" : [ "channel" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "channel" : {
+      "title" : "Channel",
+      "description" : "Deal channel: Direct or Indirect. Pass Direct when the seller has not said it yet. Indirect returns the extra indirect-only required fields.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

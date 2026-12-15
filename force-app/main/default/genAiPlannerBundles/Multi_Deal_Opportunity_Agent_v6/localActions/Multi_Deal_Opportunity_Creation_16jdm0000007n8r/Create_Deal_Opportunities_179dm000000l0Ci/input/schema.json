@@ -1,0 +1,14 @@
+{
+  "required" : [ "payloadJson" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "payloadJson" : {
+      "title" : "Deal Payload JSON",
+      "description" : "The Resolved Payload JSON returned by Validate Deal Opportunities, unchanged.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

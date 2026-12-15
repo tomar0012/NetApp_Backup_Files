@@ -1,0 +1,14 @@
+{
+  "required" : [ "payloadJson" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "payloadJson" : {
+      "title" : "Deal Payload JSON",
+      "description" : "Deal payload JSON: {\"dealGroupId\": optional existing DG id (the selected Deal Group), \"existingPrimaryOpportunity\": optional name of an existing open opportunity (not in a Deal Group) that becomes the primary driver of the new Deal Group, \"reviewedDuplicateIds\": optional, \"opportunities\": [{\"isPrimary\": true|false, \"reuseSharedFields\": true|false, \"fields\": {fieldApiName: value}}]}. With dealGroupId the primary flags are aligned to the group. reviewedDuplicateIds is only the Flagged Duplicate Ids after the seller chose to continue.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

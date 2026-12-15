@@ -2,11 +2,16 @@
  * Deal Group membership for existing opportunities (user story 570809): find a Deal Group, check which
  * opportunities may be added or removed, link them, and remove them without ever deleting a record.
  *
+ * A Deal Group is ACTIVE while none of its opportunities is Closed Won. An inactive Deal Group is frozen:
+ * nothing can be added to it or removed from it.
+ *
  * Eligibility to add: same DP account (AccountId) as the group, open (not Closed Won or Closed Lost), not
  * already in a Deal Group, owned by the seller, and not marked primary driver when the group already has one.
- * A group may hold closed opportunities and opportunities of other owners; the rules apply to the opportunity
+ * A group may hold Closed Lost opportunities and opportunities of other owners; the rules apply to the opportunity
  * being added. Removing needs the seller to own the opportunity; removing the primary driver requires the
  * seller to choose a replacement primary.
+ *
+ * Group details list every member the seller can see, open and closed, so the activity status is visible.
  */
 public with sharing class DealGroupMembershipService {
     public static final String OP_ADD = 'Add';
@@ -19,13 +24,15 @@ public with sharing class DealGroupMembershipService {
         'Deal_Group_Id__c, Is_Primary_Driver__c';
     private static final Set<String> STOP_WORDS = new Set<String>{ 'the', 'and', 'of', 'to', 'for', 'from' };
     private static final Pattern REFERENCE_SUFFIX = Pattern.compile('(?i)\\s+(opportunity|opportunities|opps?|oppty|deal)$');
+    /** A Deal Group Id inside a longer text, e.g. "deal group dG-0034" -> "dG-0034". */
+    private static final Pattern DEAL_GROUP_TOKEN = Pattern.compile('(?i)(?<![A-Za-z0-9])DG\\s*-\\s*[A-Za-z0-9_]+');
 
     // ---------------------------------------------------------------- model
 
     public class DealGroup {
         public String dealGroupId;
         public DealOpportunityService.GroupState state;
-        public List<Opportunity> members = new List<Opportunity>(); // the members the seller can see
+        public List<Opportunity> members = new List<Opportunity>(); // the members the seller can see (open and closed)
         public Opportunity primary;
 
         public String accountName() {
@@ -33,6 +40,14 @@ public with sharing class DealGroupMembershipService {
                 return primary.Account?.Name;
             }
             return members.isEmpty() ? null : members[0].Account?.Name;
+        }
+
+        public Boolean isActive() {
+            return state == null || state.isActive();
+        }
+
+        public Integer primaryCount() {
+            return state == null ? 0 : state.primaryCount;
         }
 
         public String detailText() {
@@ -43,6 +58,7 @@ public with sharing class DealGroupMembershipService {
             }
             header += ' | ' + state.memberCount + (state.memberCount == 1 ? ' opportunity' : ' opportunities');
             header += ' | Primary Driver: ' + (primary != null ? primary.Name : (state.primaryCount > 0 ? 'not visible to you' : 'none'));
+            header += ' | Status: ' + (isActive() ? 'Active' : 'INACTIVE (has a Closed Won opportunity, frozen)');
             lines.add(header);
             for (Opportunity m : members) {
                 lines.add('- ' + describe(m));
@@ -60,6 +76,7 @@ public with sharing class DealGroupMembershipService {
         public Integer totalFound = 0;
         public String message;
         public Boolean byDealGroupId = false; // the seller named the Deal Group by its exact Id
+        public String requestedDealGroupId; // normalized exact Id, e.g. DG-0034
     }
 
     /** One opportunity the seller asked to add or remove, and whether that is allowed. */
@@ -169,27 +186,49 @@ public with sharing class DealGroupMembershipService {
 
     // ---------------------------------------------------------------- find
 
-    /** Finds Deal Groups by Deal Group Id, deal name, opportunity name or DP account name. */
+    /** Normalized Deal Group Id ("dG-0034" -> "DG-0034", leading zeros kept), or null when the text holds none. */
+    public static String extractDealGroupId(String text) {
+        if (String.isBlank(text)) {
+            return null;
+        }
+        String compact = text.deleteWhitespace().toUpperCase();
+        if (DealOpportunityService.DEAL_GROUP_FORMAT.matcher(compact).matches()) {
+            return compact;
+        }
+        Matcher m = DEAL_GROUP_TOKEN.matcher(text);
+        if (m.find()) {
+            String token = m.group().deleteWhitespace().toUpperCase();
+            if (DealOpportunityService.DEAL_GROUP_FORMAT.matcher(token).matches()) {
+                return token;
+            }
+        }
+        return null;
+    }
+
+    /** Finds Deal Groups by Deal Group Id, deal name, opportunity name, DP account name or the account CMAT ID. */
     public static FindResult find(String searchText) {
         FindResult result = new FindResult();
         String text = searchText == null ? '' : searchText.trim();
         if (String.isBlank(text)) {
-            result.message = 'Ask the seller for the Deal Group Id, deal name, an opportunity in the group, or the account.';
+            result.message = 'Ask the seller for the Deal Group Id, deal name, an opportunity in the group, the account or its CMAT ID.';
             return result;
         }
         Set<String> ids = new Set<String>();
-        String compact = text.deleteWhitespace().toUpperCase();
-        if (DealOpportunityService.DEAL_GROUP_FORMAT.matcher(compact).matches()) {
-            ids.add(compact);
+        String exactId = extractDealGroupId(text);
+        if (exactId != null) {
+            ids.add(exactId);
             result.byDealGroupId = true;
+            result.requestedDealGroupId = exactId;
         } else {
             String likeText = likePattern(stripSuffix(text));
+            String exactText = stripSuffix(text);
+            // Open and closed members count, so a Deal Group whose opportunities are all closed is still found.
             List<Opportunity> hits = [
                 SELECT Deal_Group_Id__c
                 FROM Opportunity
-                WHERE Deal_Group_Id__c != NULL AND Isclosed= false AND (Name LIKE :likeText OR Account.Name LIKE :likeText OR Deal_Group_Id__c LIKE :likeText)
+                WHERE Deal_Group_Id__c != NULL AND (Name LIKE :likeText OR Account.Name LIKE :likeText OR Deal_Group_Id__c LIKE :likeText OR Account.CMAT_ID__c = :exactText)
                 WITH USER_MODE
-                ORDER BY LastModifiedDate DESC
+                ORDER BY IsClosed, LastModifiedDate DESC
                 LIMIT 200
             ];
             if (hits.isEmpty()) {
@@ -212,12 +251,14 @@ public with sharing class DealGroupMembershipService {
             result.groups.add(g);
         }
         if (groups.isEmpty()) {
-            result.message = 'No Deal Group found for "' + text + '" that you have access to.';
+            result.message = result.byDealGroupId
+                ? 'Deal Group ' + exactId + ' does not exist.'
+                : 'No Deal Group found for "' + text + '" that you have access to.';
         }
         return result;
     }
 
-    /** Deal Groups keyed by upper-case Id: org-wide integrity state plus the members the seller can see. */
+    /** Deal Groups keyed by upper-case Id: org-wide integrity state plus the members the seller can see (open and closed). */
     public static Map<String, DealGroup> loadGroups(Set<String> dealGroupIds) {
         Map<String, DealGroup> groups = new Map<String, DealGroup>();
         if (dealGroupIds.isEmpty()) {
@@ -237,12 +278,15 @@ public with sharing class DealGroupMembershipService {
         }
         Set<String> keys = groups.keySet();
         List<Opportunity> members = Database.queryWithBinds(
-            'SELECT ' + OPP_FIELDS + ' FROM Opportunity WHERE Deal_Group_Id__c IN :keys AND Isclosed=false ORDER BY Is_Primary_Driver__c DESC, Name LIMIT 1000',
+            'SELECT ' + OPP_FIELDS + ' FROM Opportunity WHERE Deal_Group_Id__c IN :keys ORDER BY IsClosed, Is_Primary_Driver__c DESC, Name LIMIT 1000',
             new Map<String, Object>{ 'keys' => keys },
             AccessLevel.USER_MODE
         );
         for (Opportunity m : members) {
             DealGroup g = groups.get(m.Deal_Group_Id__c.toUpperCase());
+            if (g == null) {
+                continue;
+            }
             g.members.add(m);
             if (m.Is_Primary_Driver__c && g.primary == null) {
                 g.primary = m;
@@ -260,7 +304,8 @@ public with sharing class DealGroupMembershipService {
     public static MembershipCheck check(String operation, String dealGroupId, List<String> references, String replacementPrimary) {
         MembershipCheck mc = new MembershipCheck();
         mc.operation = OP_REMOVE.equalsIgnoreCase(operation) ? OP_REMOVE : OP_ADD;
-        mc.dealGroupId = dealGroupId == null ? '' : dealGroupId.deleteWhitespace().toUpperCase();
+        String normalized = extractDealGroupId(dealGroupId);
+        mc.dealGroupId = normalized != null ? normalized : (dealGroupId == null ? '' : dealGroupId.deleteWhitespace().toUpperCase());
 
         List<String> refs = new List<String>();
         for (String ref : references == null ? new List<String>() : references) {
@@ -275,6 +320,13 @@ public with sharing class DealGroupMembershipService {
         mc.dealGroup = loadGroups(new Set<String>{ mc.dealGroupId }).get(mc.dealGroupId);
         if (mc.dealGroup == null) {
             mc.groupErrors.add('Deal Group ' + mc.dealGroupId + ' does not exist.');
+            return mc;
+        }
+        if (!mc.dealGroup.isActive()) {
+            mc.groupErrors.add(
+                'Deal Group ' + mc.dealGroupId + ' is not active because it has a Closed Won opportunity. ' +
+                'An inactive Deal Group is frozen: no opportunity can be added to it or removed from it.'
+            );
             return mc;
         }
         if (refs.isEmpty()) {

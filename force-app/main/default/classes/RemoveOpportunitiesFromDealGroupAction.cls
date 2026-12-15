@@ -23,7 +23,7 @@ public with sharing class RemoveOpportunitiesFromDealGroupAction {
 
     @InvocableMethod(
         label='Remove Opportunities From Deal Group'
-        description='After the seller confirms, clears the Deal Group Id on the opportunities (the records are kept, never deleted). When the primary driver is removed, the chosen replacement becomes the primary driver. Removes all or none.'
+        description='After the seller confirms, clears the Deal Group Id on the opportunities (the records are kept, never deleted). Re-checks eligibility first, including that the Deal Group is active (no Closed Won opportunity). When the primary driver is removed, the chosen replacement becomes the primary driver. Removes all or none.'
     )
     public static List<Response> remove(List<Request> requests) {
         List<Response> responses = new List<Response>();
